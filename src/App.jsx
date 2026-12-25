@@ -1,56 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-
-const nodes = [
-  { id: 'owl', ru: 'Онтологии', en: 'Ontologies', x: 14, y: 14 },
-  { id: 'kg', ru: 'Графы знаний', en: 'Knowledge graphs', x: 38, y: 9 },
-  { id: 'domain', ru: 'Модели предметных областей', en: 'Domain models', x: 64, y: 15 },
-  { id: 'prob', ru: 'Вероятностные модели', en: 'Probabilistic models', x: 86, y: 30 },
-  { id: 'meta', ru: 'Метаданные и НСИ', en: 'Metadata and MDM', x: 10, y: 38 },
-  { id: 'mbse', ru: 'MBSE', en: 'MBSE', x: 32, y: 32 },
-  { id: 'opt', ru: 'Оптимизация', en: 'Optimization', x: 58, y: 38 },
-  { id: 'data', ru: 'Данные и закономерности', en: 'Data and patterns', x: 78, y: 52 },
-  { id: 'arch', ru: 'Системная архитектура', en: 'Systems architecture', x: 42, y: 58 },
-  { id: 'sa', ru: 'Системный анализ', en: 'Systems analysis', x: 14, y: 64 },
-  { id: 'nn', ru: 'LLM и GraphRAG', en: 'LLMs and GraphRAG', x: 62, y: 74 },
-  { id: 'product', ru: 'Продукт', en: 'Product', x: 90, y: 76 },
-  { id: 'sql', ru: 'SQL и хранилища', en: 'SQL and stores', x: 22, y: 88 },
-  { id: 'code', ru: 'Любой язык', en: 'Any language', x: 46, y: 90 },
-  { id: 'ops', ru: 'Docker и CI', en: 'Docker and CI', x: 74, y: 92 },
-]
-
-const threads = [
-  ['owl', 'kg'],
-  ['owl', 'meta'],
-  ['owl', 'mbse'],
-  ['owl', 'domain'],
-  ['kg', 'domain'],
-  ['kg', 'mbse'],
-  ['domain', 'prob'],
-  ['domain', 'opt'],
-  ['domain', 'mbse'],
-  ['domain', 'arch'],
-  ['prob', 'opt'],
-  ['prob', 'data'],
-  ['opt', 'data'],
-  ['meta', 'sa'],
-  ['meta', 'sql'],
-  ['mbse', 'sa'],
-  ['mbse', 'arch'],
-  ['sa', 'arch'],
-  ['arch', 'code'],
-  ['arch', 'sql'],
-  ['arch', 'ops'],
-  ['arch', 'nn'],
-  ['data', 'sql'],
-  ['data', 'nn'],
-  ['nn', 'kg'],
-  ['nn', 'product'],
-  ['prob', 'product'],
-  ['opt', 'product'],
-  ['code', 'sql'],
-  ['code', 'ops'],
-]
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Geometry, sceneFor, useMorph } from './geometry.jsx'
 
 const copy = {
   ru: {
@@ -655,356 +604,740 @@ const copy = {
   },
 }
 
-function PopLetter({ delay = 0, children }) {
-  const reduce = useReducedMotion()
-  if (reduce) return <span>{children}</span>
+const chrome = {
+  ru: {
+    roleA: 'Архитектор',
+    roleB: 'моделей',
+    cardBio: 'Семь лет описываю предметные области формально: онтологии, математические и вероятностные модели.',
+    stats: [
+      ['+7', 'лет', 'моделей'],
+      ['8', 'основных', 'проектов'],
+      ['3', 'рабочих', 'внедрения'],
+    ],
+    tileA: 'Онтологии, графы знаний, MBSE',
+    tileB: 'MILP, Bayes, LLM, Python',
+    nav: [
+      ['top', 'Главная'],
+      ['about', 'О себе'],
+      ['projects', 'Проекты'],
+      ['work', 'Опыт'],
+      ['skills', 'Умения'],
+      ['contact', 'Контакт'],
+    ],
+    slides: [
+      ['top', 'Главная'],
+      ['about', 'О себе'],
+      ['projects', 'Проекты'],
+      ['work', 'Опыт'],
+      ['cases', 'Внедрения'],
+      ['skills', 'Умения'],
+      ['edu', 'Образование'],
+      ['contact', 'Контакт'],
+    ],
+    prev: 'Назад',
+    next: 'Дальше',
+    aboutA: 'О себе',
+    aboutB: 'подробнее',
+    projectsA: 'Основные',
+    projectsB: 'проекты',
+    workA: 'Опыт',
+    workB: 'работы',
+    casesA: 'Рабочие',
+    casesB: 'внедрения',
+    skillsA: 'Мои',
+    skillsB: 'умения',
+    eduA: 'Образование',
+    eduB: 'и языки',
+    closeA: 'Давайте',
+    closeB: 'работать вместе',
+    more: 'Открыть',
+    less: 'Скрыть',
+    closeDetail: 'Закрыть',
+    mailLabel: 'Почта',
+    phoneLabel: 'Telegram',
+    placeLabel: 'Город',
+    linkedinLabel: 'LinkedIn',
+    roleLabel: 'Сейчас',
+    eduLabel: 'Образование',
+    langSkillLabel: 'Языки',
+    write: 'Написать',
+    homeLabel: 'На главную',
+  },
+  en: {
+    roleA: 'Data',
+    roleB: 'architect',
+    cardBio: 'For seven years I have been describing domains formally: ontologies, mathematical and probabilistic models.',
+    stats: [
+      ['+7', 'years of', 'models'],
+      ['8', 'main', 'projects'],
+      ['3', 'working', 'deployments'],
+    ],
+    tileA: 'Ontologies, knowledge graphs, MBSE',
+    tileB: 'MILP, Bayes, LLM, Python',
+    nav: [
+      ['top', 'Home'],
+      ['about', 'About'],
+      ['projects', 'Projects'],
+      ['work', 'Experience'],
+      ['skills', 'Skills'],
+      ['contact', 'Contact'],
+    ],
+    slides: [
+      ['top', 'Home'],
+      ['about', 'About'],
+      ['projects', 'Projects'],
+      ['work', 'Experience'],
+      ['cases', 'Deployments'],
+      ['skills', 'Skills'],
+      ['edu', 'Education'],
+      ['contact', 'Contact'],
+    ],
+    prev: 'Back',
+    next: 'Next',
+    aboutA: 'About',
+    aboutB: 'the work',
+    projectsA: 'Main',
+    projectsB: 'projects',
+    workA: 'Work',
+    workB: 'experience',
+    casesA: 'Working',
+    casesB: 'deployments',
+    skillsA: 'My',
+    skillsB: 'skills',
+    eduA: 'Education',
+    eduB: 'and languages',
+    closeA: "Let's",
+    closeB: 'work together',
+    more: 'Open',
+    less: 'Hide',
+    closeDetail: 'Close',
+    mailLabel: 'Email',
+    phoneLabel: 'Telegram',
+    placeLabel: 'City',
+    linkedinLabel: 'LinkedIn',
+    roleLabel: 'Now',
+    eduLabel: 'Education',
+    langSkillLabel: 'Languages',
+    write: 'Write',
+    homeLabel: 'Home',
+  },
+}
+
+function Icon({ name }) {
+  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+  if (name === 'arrow') {
+    return <svg {...common}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+  }
+  if (name === 'go') {
+    return <svg {...common} width="16" height="16"><path d="M7 17 17 7" /><path d="M9 7h8v8" /></svg>
+  }
+  return null
+}
+
+function Logo() {
   return (
-    <motion.span
-      initial={{ x: '62%', scaleX: 1.7, opacity: 0 }}
-      animate={{ x: '0%', scaleX: 1, opacity: 1 }}
-      transition={{
-        x: { type: 'spring', bounce: 0.46, duration: 0.85, delay },
-        scaleX: { type: 'spring', bounce: 0.62, duration: 1.05, delay },
-        opacity: { duration: 0.18, delay },
-      }}
-      style={{ originX: 1, display: 'inline-block' }}
-    >
-      {children}
-    </motion.span>
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <rect className="logo-a" x="1.5" y="7" width="16.5" height="16.5" />
+      <circle className="logo-b" cx="25.2" cy="12.2" r="8.2" />
+      <polygon className="logo-c" points="7.2,34.2 21.4,17.6 33.4,34.2" />
+    </svg>
   )
 }
 
-function Tile({ item, open, onToggle, children }) {
-  return (
-    <article className={`tile${open ? ' is-open' : ''}`}>
-      <h3>
-        <button type="button" aria-expanded={open} onClick={onToggle}>
-          <span className="tile-index" aria-hidden="true">{item.index}</span>
-          <span className="tile-copy">
-            <small>{item.kicker}</small>
-            <b>{item.title}</b>
-            <span className="tile-summary">{item.summary}</span>
-          </span>
-          {item.span ? <span className="tile-span">{item.span}</span> : null}
-          <span className={`tile-mark${open ? ' is-open' : ''}`} aria-hidden="true" />
-        </button>
-      </h3>
-      <div className="tile-panel" inert={open ? undefined : true} aria-hidden={!open}>
-        <div className="tile-panel-clip">
-          <div className="tile-panel-inner">{children}</div>
-        </div>
-      </div>
-    </article>
-  )
+function clipFromRect(board, rect) {
+  return `inset(${rect.top - board.top}px ${board.right - rect.right}px ${board.bottom - rect.bottom}px ${rect.left - board.left}px)`
 }
 
-function WriteMenu({ label, mail }) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef(null)
+function layoutRect(el) {
+  const prev = el.style.transform
+  el.style.transform = 'none'
+  const rect = el.getBoundingClientRect()
+  el.style.transform = prev
+  return rect
+}
+
+function textShift(fromEl, toEl) {
+  if (!fromEl || !toEl) return null
+  const from = fromEl.getBoundingClientRect()
+  const to = layoutRect(toEl)
+  const fromSize = parseFloat(getComputedStyle(fromEl).fontSize)
+  const toSize = parseFloat(getComputedStyle(toEl).fontSize)
+  return {
+    dx: from.left - to.left,
+    dy: from.top - to.top,
+    scale: toSize ? fromSize / toSize : 1,
+  }
+}
+
+function shiftTransform(shift) {
+  if (!shift) return 'translate(0px, 0px) scale(1)'
+  return `translate(${shift.dx}px, ${shift.dy}px) scale(${shift.scale})`
+}
+
+function ExpandBoard({ items, openId, onOpen, onClose, reduce, closeLabel, className, itemClass, panelClass, renderItem, renderDetail }) {
+  const boardRef = useRef(null)
+  const panelRef = useRef(null)
+  const originRef = useRef(null)
+  const originElRef = useRef(null)
+  const animRef = useRef(null)
+  const textAnimsRef = useRef([])
+  const closingRef = useRef(false)
+  const [closing, setClosing] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const openItem = items.find((item) => item.id === openId)
+
+  const playClip = (fromClip, toClip, done) => {
+    const panel = panelRef.current
+    if (!panel || reduce) {
+      done?.()
+      return
+    }
+    animRef.current?.cancel()
+    panel.style.clipPath = fromClip
+    const anim = panel.animate(
+      [{ clipPath: fromClip }, { clipPath: toClip }],
+      { duration: 480, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' },
+    )
+    animRef.current = anim
+    anim.onfinish = () => {
+      panel.style.clipPath = toClip
+      anim.cancel()
+      animRef.current = null
+      done?.()
+    }
+  }
+
+  const playShifts = (pairs) => {
+    if (reduce) return
+    textAnimsRef.current.forEach((anim) => {
+      const el = anim.effect?.target
+      if (el) el.style.transform = getComputedStyle(el).transform
+      anim.cancel()
+    })
+    textAnimsRef.current = []
+    pairs.forEach(({ el, from, to }) => {
+      el.style.transformOrigin = '0 0'
+      el.style.transform = from
+      const anim = el.animate(
+        [{ transform: from }, { transform: to }],
+        { duration: 480, easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' },
+      )
+      textAnimsRef.current.push(anim)
+      anim.onfinish = () => {
+        el.style.transform = to
+        anim.cancel()
+        textAnimsRef.current = textAnimsRef.current.filter((item) => item !== anim)
+      }
+    })
+  }
+
+  const openShifts = () => {
+    const origin = originElRef.current
+    const panel = panelRef.current
+    const title = textShift(origin?.querySelector('strong'), panel?.querySelector('h3'))
+    const summary = textShift(origin?.querySelector('em'), panel?.querySelector('.project-summary'))
+    const pairs = []
+    if (title) pairs.push({ el: panel.querySelector('h3'), from: shiftTransform(title), to: 'translate(0px, 0px) scale(1)' })
+    if (summary) pairs.push({ el: panel.querySelector('.project-summary'), from: shiftTransform(summary), to: 'translate(0px, 0px) scale(1)' })
+    playShifts(pairs)
+  }
+
+  const closeShifts = () => {
+    const origin = originElRef.current
+    const panel = panelRef.current
+    const titleEl = panel?.querySelector('h3')
+    const summaryEl = panel?.querySelector('.project-summary')
+    const title = textShift(origin?.querySelector('strong'), titleEl)
+    const summary = textShift(origin?.querySelector('em'), summaryEl)
+    const pairs = []
+    if (title && titleEl) {
+      const current = getComputedStyle(titleEl).transform
+      pairs.push({ el: titleEl, from: current === 'none' ? 'translate(0px, 0px) scale(1)' : current, to: shiftTransform(title) })
+    }
+    if (summary && summaryEl) {
+      const current = getComputedStyle(summaryEl).transform
+      pairs.push({ el: summaryEl, from: current === 'none' ? 'translate(0px, 0px) scale(1)' : current, to: shiftTransform(summary) })
+    }
+    playShifts(pairs)
+  }
+
+  useLayoutEffect(() => {
+    if (!openId || closingRef.current || !panelRef.current || !originRef.current || !boardRef.current) return undefined
+    const board = boardRef.current.getBoundingClientRect()
+    playClip(clipFromRect(board, originRef.current), 'inset(0px)')
+    openShifts()
+    setRevealed(false)
+    const frame = requestAnimationFrame(() => setRevealed(true))
+    return () => cancelAnimationFrame(frame)
+  }, [openId, reduce])
+
+  const close = () => {
+    if (closingRef.current) return
+    if (!panelRef.current || !originRef.current || !boardRef.current || reduce) {
+      onClose()
+      return
+    }
+    closingRef.current = true
+    setClosing(true)
+    setRevealed(false)
+    const board = boardRef.current.getBoundingClientRect()
+    const current = getComputedStyle(panelRef.current).clipPath
+    playClip(!current || current === 'none' ? 'inset(0px)' : current, clipFromRect(board, originRef.current), () => {
+      closingRef.current = false
+      setClosing(false)
+      onClose()
+    })
+    closeShifts()
+  }
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!openId) return undefined
     const onKey = (event) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    const onPointer = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false)
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+      }
     }
     window.addEventListener('keydown', onKey)
-    window.addEventListener('pointerdown', onPointer)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('pointerdown', onPointer)
-    }
-  }, [open])
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
-    <div className="write" ref={rootRef}>
-      <button
-        type="button"
-        className="nav-cta"
-        aria-expanded={open}
-        aria-controls="write-menu"
-        onClick={() => setOpen((value) => !value)}
-      >
-        {label}
-      </button>
-      {open ? (
-        <div className="write-menu" id="write-menu">
-          <a href="mailto:kitdeem@gmail.com">{mail}</a>
-          <a href="https://t.me/kitdim" rel="noopener">Telegram</a>
-        </div>
+    <div ref={boardRef} className={`expand-board${openId ? ' is-open' : ''}${closing ? ' is-closing' : ''}${revealed ? ' is-revealed' : ''}${className ? ` ${className}` : ''}`}>
+      <div className="expand-grid">
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={itemClass(item)}
+            aria-expanded={openId === item.id}
+            onClick={(event) => {
+              originRef.current = event.currentTarget.getBoundingClientRect()
+              originElRef.current = event.currentTarget
+              onOpen(item.id)
+            }}
+          >
+            {renderItem(item)}
+          </button>
+        ))}
+      </div>
+      {openItem ? (
+        <article
+          ref={panelRef}
+          className={`expand-panel ${panelClass ? panelClass(openItem) : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-label={closeLabel}
+          onClick={close}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              close()
+            }
+          }}
+        >
+          <div className="expand-panel-body">
+            {renderDetail(openItem)}
+          </div>
+        </article>
       ) : null}
     </div>
   )
 }
 
-function LangSwitch({ lang, onChange, label }) {
-  return (
-    <div className="lang" role="group" aria-label={label}>
-      {['ru', 'en'].map((code) => (
-        <button
-          key={code}
-          type="button"
-          aria-pressed={lang === code}
-          onClick={() => onChange(code)}
-        >
-          {lang === code ? <motion.span className="lang-pill" layoutId="lang-pill" /> : null}
-          <span>{code.toUpperCase()}</span>
-        </button>
-      ))}
-    </div>
-  )
+function slideFromHash() {
+  const id = window.location.hash.replace('#', '')
+  return id || 'top'
 }
 
-function SkillWeb({ lang, text }) {
-  const [active, setActive] = useState(null)
-  const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [])
-  const near = useMemo(() => {
-    if (!active) return null
-    const set = new Set([active])
-    threads.forEach(([a, b]) => {
-      if (a === active) set.add(b)
-      if (b === active) set.add(a)
-    })
-    return set
-  }, [active])
-
-  return (
-    <section className="web" id="web">
-      <div className="board-head">
-        <p className="kicker">{text.webKicker}</p>
-        <h2 className="display">{text.webTitle}</h2>
-        <p>{text.webLead}</p>
-      </div>
-      <div className="web-stage">
-        <svg className="web-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {threads.map(([a, b], index) => {
-            const from = byId[a]
-            const to = byId[b]
-            const hot = !near || (near.has(a) && near.has(b))
-            const midX = (from.x + to.x) / 2
-            const bend = from.y < to.y ? -6 : 6
-            const midY = (from.y + to.y) / 2 + bend
-            return (
-              <path
-                key={`${a}-${b}`}
-                d={`M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`}
-                className={hot ? 'thread is-hot' : 'thread'}
-                style={{ animationDelay: `${Math.min(index, 8) * 0.03}s` }}
-                vectorEffect="non-scaling-stroke"
-              />
-            )
-          })}
-        </svg>
-        {nodes.map((node) => {
-          const dim = near && !near.has(node.id)
-          return (
-            <button
-              key={node.id}
-              type="button"
-              className={`web-node${active === node.id ? ' is-active' : ''}${dim ? ' is-dim' : ''}`}
-              style={{ left: `${node.x}%`, top: `${node.y}%` }}
-              onMouseEnter={() => setActive(node.id)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(node.id)}
-              onBlur={() => setActive(null)}
-            >
-              {node[lang]}
-            </button>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function useToggle() {
+function Page({ text, lang, setLang }) {
+  const ui = chrome[lang]
+  const ids = ui.slides.map(([id]) => id)
+  const [slide, setSlide] = useState(() => (typeof window === 'undefined' ? 'top' : slideFromHash()))
   const [openId, setOpenId] = useState(null)
-  return {
-    openId,
-    toggle(id) {
-      setOpenId((current) => (current === id ? null : id))
-    },
-  }
-}
+  const [menu, setMenu] = useState(false)
+  const [reduce, setReduce] = useState(false)
+  const wheelLock = useRef(0)
+  const touchX = useRef(null)
+  const sceneKey = openId ? `${slide}:${openId}` : slide
+  const scene = useMorph(sceneKey, sceneFor(slide, openId), reduce)
+  const index = Math.max(0, ids.indexOf(slide))
 
-function Page({ text, lang }) {
-  const work = useToggle()
-  const project = useToggle()
-  const practice = useToggle()
-  const skill = useToggle()
+  const go = (next) => {
+    if (!ids.includes(next) || next === slide) return
+    setSlide(next)
+    setMenu(false)
+    setOpenId(null)
+    const hash = next === 'top' ? '' : `#${next}`
+    const url = `/${lang}${hash}`
+    if (`${window.location.pathname}${window.location.hash}` !== url) {
+      window.history.pushState(null, '', url)
+    }
+  }
+
+  const step = (dir) => {
+    const next = ids[index + dir]
+    if (next) go(next)
+  }
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setReduce(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
+    const onPop = () => setSlide(slideFromHash())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+        event.preventDefault()
+        step(1)
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault()
+        step(-1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  useEffect(() => {
+    const onWheel = (event) => {
+      const body = event.target.closest?.('.slide-body')
+      if (body && body.scrollHeight > body.clientHeight + 4) {
+        const atTop = body.scrollTop <= 0
+        const atBottom = body.scrollTop + body.clientHeight >= body.scrollHeight - 2
+        if ((event.deltaY > 0 && !atBottom) || (event.deltaY < 0 && !atTop)) return
+      }
+      event.preventDefault()
+      const now = Date.now()
+      if (now - wheelLock.current < 640) return
+      if (Math.abs(event.deltaY) < 18) return
+      wheelLock.current = now
+      step(event.deltaY > 0 ? 1 : -1)
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    return () => window.removeEventListener('wheel', onWheel)
+  })
 
   return (
-    <>
-      <main id="top">
-        <section className="hero">
-          <p className="ghost" aria-hidden="true">
-            {text.ghost.split('').map((ch, index) => (
-              <PopLetter delay={0.08 + index * 0.07} key={`${ch}-${index}`}>
-                {ch}
-              </PopLetter>
+    <div className="page">
+      <div className="stage">
+        <header className={`top${menu ? ' is-open' : ''}`}>
+          <button type="button" className="brand" aria-label={ui.homeLabel} onClick={() => go('top')}>
+            <Logo />
+          </button>
+          <nav className="nav" aria-label={text.langLabel}>
+            {ui.nav.map(([id, label], i) => (
+              <span key={id} className="nav-item">
+                {i > 0 ? <span className="sep"><Icon name="arrow" /></span> : null}
+                <button type="button" className={slide === id ? 'is-active' : ''} onClick={() => go(id)}>{label}</button>
+              </span>
             ))}
-          </p>
-          <p className="eyebrow">
-            <span className="eyebrow-plate">
-              <b>{text.eyebrow}</b>
-              <span>{text.eyebrowSub}</span>
+            <span className="nav-item nav-write">
+              <button type="button" className="pill" onClick={() => go('contact')}>{ui.write}</button>
             </span>
-          </p>
-          <div className="hero-grid">
-            <div>
+          </nav>
+          <div className="top-actions">
+            <button type="button" className="pill" onClick={() => go('contact')}>{ui.write}</button>
+            <div className="lang" role="group" aria-label={text.langLabel}>
+              {['ru', 'en'].map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={lang === code}
+                  onClick={() => setLang(code)}
+                >
+                  {code.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="burger"
+              aria-expanded={menu}
+              aria-label={lang === 'ru' ? 'Меню' : 'Menu'}
+              onClick={() => setMenu((open) => !open)}
+            >
+              <span /><span /><span />
+            </button>
+          </div>
+        </header>
+
+        <div
+          className={`deck deck-${slide}`}
+          onTouchStart={(event) => { touchX.current = event.changedTouches[0].clientX }}
+          onTouchEnd={(event) => {
+            if (touchX.current == null) return
+            const dx = event.changedTouches[0].clientX - touchX.current
+            touchX.current = null
+            if (Math.abs(dx) < 48) return
+            step(dx < 0 ? 1 : -1)
+          }}
+        >
+          <div className="scene">
+            <Geometry scene={scene} />
+          </div>
+
+          {slide === 'top' ? (
+            <section className="slide slide-home" key="top">
               <h1>
                 <span>{text.name[0]}</span>
-                <span className="soft">{text.name[1]}</span>
+                <span>{text.name[1]}</span>
               </h1>
-              <div className="hero-foot">
-                <p>{text.lede}</p>
+              <div className="avatar">
+                <img src="/avatar.png" alt={text.alt} />
               </div>
-            </div>
-            <img className="portrait" src="/portrait.jpg" alt={text.alt} />
-          </div>
-        </section>
+              <p className="lede">{text.lede}</p>
+            </section>
+          ) : null}
 
-        <section className="facts" aria-label={text.factsLabel}>
-          {text.facts.map(([label, value]) => (
-            <article key={label}>
-              <small>{label}</small>
-              <strong>{value}</strong>
-            </article>
-          ))}
-        </section>
+          {slide === 'about' ? (
+            <section className="slide slide-about" key="about">
+              <h2>{ui.aboutA}</h2>
+              <div className="slide-body">
+                <p className="about-lead">{text.aboutLead}</p>
+                <div className="about-points">
+                  {text.aboutPoints.map((point) => <p key={point}>{point}</p>)}
+                </div>
+              </div>
+            </section>
+          ) : null}
 
-        <section className="shift" id="about">
-          <div className="shift-copy">
-            <p className="kicker">{text.aboutKicker}</p>
-            <h2 className="display">{text.aboutTitle}</h2>
-            <p className="lead">{text.aboutLead}</p>
-          </div>
-          <div className="shift-list">
-            <ol>
-              {text.aboutPoints.map((point, index) => (
-                <li key={point}>
-                  <b>0{index + 1}</b>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+          {slide === 'projects' ? (
+            <section className="slide slide-projects" key="projects">
+              <h2>{text.projectsTitle}</h2>
+              <div className="slide-body slide-body-projects">
+                <ExpandBoard
+                  items={text.projects}
+                  openId={openId}
+                  onOpen={setOpenId}
+                  onClose={() => setOpenId(null)}
+                  reduce={reduce}
+                  closeLabel={ui.closeDetail}
+                  className="tiles"
+                  panelClass={(item) => `tile-${{
+                    hub: 'orange',
+                    osa: 'ink',
+                    matcher: 'green',
+                    optiplan: 'white',
+                    atlas: 'blue',
+                    msu: 'orange',
+                    claims: 'white',
+                    sem: 'ink',
+                  }[item.id]}`}
+                  itemClass={(item) => `tile tile-${item.id} tile-${{
+                    hub: 'orange',
+                    osa: 'ink',
+                    matcher: 'green',
+                    optiplan: 'white',
+                    atlas: 'blue',
+                    msu: 'orange',
+                    claims: 'white',
+                    sem: 'ink',
+                  }[item.id]}`}
+                  renderItem={(item) => (
+                    <>
+                      <strong>{item.title}</strong>
+                      <em>{item.summary}</em>
+                    </>
+                  )}
+                  renderDetail={(item) => (
+                    <>
+                      <h3>{item.title}</h3>
+                      <p className="row-meta">{item.kicker}</p>
+                      <p className="project-summary">{item.summary}</p>
+                      <div className="expand-copy">
+                        {item.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                      </div>
+                      <div className="chips">{item.chips.map((chip) => <span key={chip}>{chip}</span>)}</div>
+                    </>
+                  )}
+                />
+              </div>
+            </section>
+          ) : null}
 
-        <section className="board" id="work">
-          <div className="board-head">
-            <p className="kicker">{text.workKicker}</p>
-            <h2 className="display">{text.workTitle}</h2>
-            <p>{text.workLead}</p>
-          </div>
-          <div className="tiles tiles-stack">
-            {text.roles.map((item) => (
-              <Tile
-                key={item.id}
-                item={item}
-                open={work.openId === item.id}
-                onToggle={() => work.toggle(item.id)}
-              >
-                <ul>
-                  {item.points.map((point) => <li key={point}>{point}</li>)}
-                </ul>
-              </Tile>
-            ))}
-          </div>
-        </section>
+          {slide === 'work' ? (
+            <section className="slide slide-expand" key="work">
+              <h2>{text.workTitle}</h2>
+              <div className="slide-body slide-body-expand">
+                <ExpandBoard
+                  items={text.roles}
+                  openId={openId}
+                  onOpen={setOpenId}
+                  onClose={() => setOpenId(null)}
+                  reduce={reduce}
+                  closeLabel={ui.closeDetail}
+                  className="rows"
+                  itemClass={() => 'row-hit'}
+                  renderItem={(item) => (
+                    <>
+                      <span className="row-copy">
+                        <strong>{item.title}</strong>
+                        <em>{item.summary || item.span}</em>
+                      </span>
+                      <span className="row-arrow"><Icon name="go" /></span>
+                    </>
+                  )}
+                  renderDetail={(item) => (
+                    <>
+                      <h3>{item.title}</h3>
+                      <p className="row-meta">{item.kicker}{item.span ? ` · ${item.span}` : ''}</p>
+                      <p className="project-summary">{item.summary}</p>
+                      <ul className="expand-copy">{item.points.map((point) => <li key={point}>{point}</li>)}</ul>
+                    </>
+                  )}
+                />
+              </div>
+            </section>
+          ) : null}
 
-        <section className="board board-wash" id="projects">
-          <div className="board-head">
-            <p className="kicker">{text.projectsKicker}</p>
-            <h2 className="display">{text.projectsTitle}</h2>
-            <p>{text.projectsLead}</p>
-          </div>
-          <div className="tiles">
-            {text.projects.map((item) => (
-              <Tile
-                key={item.id}
-                item={item}
-                open={project.openId === item.id}
-                onToggle={() => project.toggle(item.id)}
-              >
-                {item.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-                <ul className="chips">
-                  {item.chips.map((chip) => <li key={chip}>{chip}</li>)}
-                </ul>
-              </Tile>
-            ))}
-          </div>
-        </section>
+          {slide === 'cases' ? (
+            <section className="slide slide-expand" key="cases">
+              <h2>{text.casesTitle}</h2>
+              <div className="slide-body slide-body-expand">
+                <ExpandBoard
+                  items={text.cases}
+                  openId={openId}
+                  onOpen={setOpenId}
+                  onClose={() => setOpenId(null)}
+                  reduce={reduce}
+                  closeLabel={ui.closeDetail}
+                  className="rows"
+                  itemClass={() => 'row-hit'}
+                  renderItem={(item) => (
+                    <>
+                      <span className="row-copy">
+                        <strong>{item.title}</strong>
+                        <em>{item.summary}</em>
+                      </span>
+                      <span className="row-arrow"><Icon name="go" /></span>
+                    </>
+                  )}
+                  renderDetail={(item) => (
+                    <>
+                      <h3>{item.title}</h3>
+                      <p className="row-meta">{item.kicker}</p>
+                      <p className="project-summary">{item.summary}</p>
+                      <div className="expand-copy">
+                        <p>{item.body}</p>
+                        <ul>{item.points.map((point) => <li key={point}>{point}</li>)}</ul>
+                      </div>
+                    </>
+                  )}
+                />
+              </div>
+            </section>
+          ) : null}
 
-        <section className="board board-night" id="cases">
-          <div className="board-head">
-            <p className="kicker">{text.casesKicker}</p>
-            <h2 className="display">{text.casesTitle}</h2>
-            <p>{text.casesLead}</p>
-          </div>
-          <div className="tiles">
-            {text.cases.map((item) => (
-              <Tile
-                key={item.id}
-                item={item}
-                open={practice.openId === item.id}
-                onToggle={() => practice.toggle(item.id)}
-              >
-                <p>{item.body}</p>
-                <ul>
-                  {item.points.map((point) => <li key={point}>{point}</li>)}
-                </ul>
-              </Tile>
-            ))}
-          </div>
-        </section>
+          {slide === 'skills' ? (
+            <section className="slide slide-expand" key="skills">
+              <h2>{text.skillsTitle}</h2>
+              <div className="slide-body slide-body-expand">
+                <ExpandBoard
+                  items={text.skills}
+                  openId={openId}
+                  onOpen={setOpenId}
+                  onClose={() => setOpenId(null)}
+                  reduce={reduce}
+                  closeLabel={ui.closeDetail}
+                  className="skills"
+                  itemClass={() => 'skill'}
+                  renderItem={(item) => (
+                    <>
+                      <strong>{item.title}</strong>
+                      <em>{item.summary}</em>
+                    </>
+                  )}
+                  renderDetail={(item) => (
+                    <>
+                      <h3>{item.title}</h3>
+                      <p className="project-summary">{item.summary}</p>
+                      <div className="expand-copy"><p>{item.body}</p></div>
+                    </>
+                  )}
+                />
+              </div>
+            </section>
+          ) : null}
 
-        <section className="board" id="skills">
-          <div className="board-head">
-            <p className="kicker">{text.skillsKicker}</p>
-            <h2 className="display">{text.skillsTitle}</h2>
-          </div>
-          <div className="tiles tiles-compact">
-            {text.skills.map((item) => (
-              <Tile
-                key={item.id}
-                item={item}
-                open={skill.openId === item.id}
-                onToggle={() => skill.toggle(item.id)}
-              >
-                <p>{item.body}</p>
-              </Tile>
-            ))}
-          </div>
-        </section>
+          {slide === 'edu' ? (
+            <section className="slide slide-edu" key="edu">
+              <h2>{text.eduTitle}</h2>
+              <div className="slide-body edu">
+                <p>{text.eduDegree}</p>
+                <p>{text.eduPlace}</p>
+                <p>{text.eduLang}</p>
+              </div>
+            </section>
+          ) : null}
 
-        <section className="edu" id="edu">
-          <p className="kicker">{text.eduKicker}</p>
-          <div className="edu-row">
-            <h2 className="display">{text.eduTitle}</h2>
-            <div>
-              <b>{text.eduDegree}</b>
-              <span>{text.eduPlace}</span>
-              <span>{text.eduLang}</span>
-            </div>
-          </div>
-        </section>
+          {slide === 'contact' ? (
+            <section className="slide slide-contact" key="contact">
+              <h2>{text.closeTitle}</h2>
+              <div className="slide-body slide-body-contact">
+                <div className="contact-hero">
+                  <div className="avatar avatar-contact">
+                    <img src="/avatar.png" alt={text.alt} />
+                  </div>
+                  <div className="contact-intro">
+                    <p className="contact-name">{text.name[0]} {text.name[1]}</p>
+                    <p className="contact-role">{text.eyebrow}</p>
+                    <p>{text.lede}</p>
+                  </div>
+                </div>
+                <div className="contact-links">
+                  <a href="mailto:kitdeem@gmail.com">
+                    <small>{ui.mailLabel}</small>
+                    <strong>kitdeem@gmail.com</strong>
+                  </a>
+                  <a href="https://t.me/kitdim" rel="noopener">
+                    <small>{ui.phoneLabel}</small>
+                    <strong>@kitdim</strong>
+                  </a>
+                  <a href="https://www.linkedin.com/in/dmitrii-volokitin-006390444/" rel="noopener">
+                    <small>{ui.linkedinLabel}</small>
+                    <strong>linkedin.com/in/dmitrii-volokitin</strong>
+                  </a>
+                </div>
+                <div className="contact-facts">
+                  {text.facts.map(([label, value]) => (
+                    <p key={label}>
+                      <small>{label}</small>
+                      <strong>{value}</strong>
+                    </p>
+                  ))}
+                  <p>
+                    <small>{ui.eduLabel}</small>
+                    <strong>{text.eduTitle}</strong>
+                  </p>
+                  <p>
+                    <small>{ui.langSkillLabel}</small>
+                    <strong>{text.eduLang}</strong>
+                  </p>
+                </div>
+                <a className="pill" href="mailto:kitdeem@gmail.com">{ui.write}</a>
+              </div>
+            </section>
+          ) : null}
 
-        <SkillWeb lang={lang} text={text} />
-
-        <section className="close" id="contact">
-          <p className="giant" aria-hidden="true">ДВ</p>
-          <h2>{text.closeTitle}</h2>
-          <p>{text.closeLead}</p>
-          <div className="close-links">
-            <a className="cta" href="mailto:kitdeem@gmail.com">kitdeem@gmail.com</a>
-            <a className="cta ghost-btn" href="https://t.me/kitdim" rel="noopener">Telegram @kitdim</a>
+          <div className="pager">
+            <button type="button" onClick={() => step(-1)} disabled={index === 0}>{ui.prev}</button>
+            <span>{String(index + 1).padStart(2, '0')} / {String(ids.length).padStart(2, '0')}</span>
+            <button type="button" onClick={() => step(1)} disabled={index === ids.length - 1}>{ui.next}</button>
           </div>
-        </section>
-      </main>
-    </>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -1016,8 +1349,6 @@ function pathLang() {
 }
 
 export default function App() {
-  const reduce = useReducedMotion()
-  const opened = useRef(false)
   const [lang, setLangState] = useState(() => {
     if (typeof window === 'undefined') return 'ru'
     return pathLang() || (window.localStorage.getItem('resume-lang') === 'en' ? 'en' : 'ru')
@@ -1026,8 +1357,8 @@ export default function App() {
 
   const setLang = (next) => {
     setLangState(next)
-    const url = `/${next}`
-    if (window.location.pathname.replace(/\/+$/, '') !== url) {
+    const url = `/${next}${window.location.hash}`
+    if (`${window.location.pathname}${window.location.hash}` !== url) {
       window.history.pushState(null, '', url)
     }
   }
@@ -1045,8 +1376,8 @@ export default function App() {
     document.documentElement.lang = lang
     document.title = text.title
     window.localStorage.setItem('resume-lang', lang)
-    const url = `/${lang}`
-    if (window.location.pathname.replace(/\/+$/, '') !== url) {
+    const url = `/${lang}${window.location.hash}`
+    if (`${window.location.pathname}${window.location.hash}` !== url) {
       window.history.replaceState(null, '', url)
     }
   }, [lang, text.title])
@@ -1054,41 +1385,7 @@ export default function App() {
   useEffect(() => {
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
-    opened.current = true
   }, [])
 
-  return (
-    <>
-      <svg className="filters" aria-hidden="true">
-        <filter id="ring-sky" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="dilated" />
-          <feFlood floodColor="#93c5fd" floodOpacity="0.7" result="flood" />
-          <feComposite in="flood" in2="dilated" operator="in" result="outline" />
-          <feComposite in="outline" in2="SourceAlpha" operator="out" result="ring" />
-          <feMerge>
-            <feMergeNode in="ring" />
-          </feMerge>
-        </filter>
-      </svg>
-
-      <header className="nav">
-        <div className="nav-tools">
-          <LangSwitch lang={lang} onChange={setLang} label={text.langLabel} />
-          <WriteMenu label={text.write} mail={text.mail} />
-        </div>
-      </header>
-
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={lang}
-          initial={reduce || !opened.current ? false : { opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: reduce ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <Page text={text} lang={lang} />
-        </motion.div>
-      </AnimatePresence>
-    </>
-  )
+  return <Page text={text} lang={lang} setLang={setLang} />
 }
